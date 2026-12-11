@@ -31,6 +31,8 @@ extern qwr::fb2k::ConfigString topTextQuery;
 extern qwr::fb2k::ConfigString middleTextQuery;
 extern qwr::fb2k::ConfigString bottomTextQuery;
 extern qwr::fb2k::ConfigString bottomTextQuery_v1_deprecated;
+extern qwr::fb2k::ConfigBool textDefaultsMigrated_v2;
+extern qwr::fb2k::ConfigBool textDefaultsMigrated_v3;
 
 extern qwr::fb2k::ConfigString discordAppToken;
 extern qwr::fb2k::ConfigString largeImageId_Light;

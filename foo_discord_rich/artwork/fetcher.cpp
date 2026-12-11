@@ -130,6 +130,9 @@ void ArtworkFetcher::LoadCache( bool throwOnError )
 
         const auto content = qwr::file::ReadFile( cachePath, CP_UTF8 );
         json::parse( content ).get_to( artPinIdToArtUrl_ );
+        std::erase_if( artPinIdToArtUrl_, []( const auto& pair ) {
+            return !pair.second; ///< failed lookups are retried, not remembered across sessions
+        } );
     }
     catch ( const qwr::QwrException& e )
     {
@@ -166,7 +169,16 @@ void ArtworkFetcher::SaveCache()
         const auto cachePath = GetCacheFilePath();
         fs::create_directories( cachePath.parent_path() );
 
-        const auto content = json( artPinIdToArtUrl_ ).dump( 2 );
+        std::unordered_map<qwr::u8string, qwr::u8string> foundArtUrls;
+        for ( const auto& [artPinId, artUrlOpt]: artPinIdToArtUrl_ )
+        {
+            if ( artUrlOpt )
+            {
+                foundArtUrls.emplace( artPinId, *artUrlOpt );
+            }
+        }
+
+        const auto content = json( foundArtUrls ).dump( 2 );
         qwr::file::WriteFile( cachePath, content, false );
     }
     catch ( const qwr::QwrException& e )

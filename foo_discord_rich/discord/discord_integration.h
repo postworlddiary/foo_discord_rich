@@ -23,6 +23,9 @@ private:
     void SendPresence();
     void ClearPresence();
 
+    void Connect();
+    void Disconnect();
+
 private:
     DiscordAdapter() = default;
 
@@ -31,6 +34,7 @@ private:
     static void OnErrored( int errorCode, const char* message );
 
 private:
+    bool isConnected_ = false;
     bool hasPresence_ = true;
     qwr::u8string appToken_;
     drp::internal::PresenceData presenceData_;

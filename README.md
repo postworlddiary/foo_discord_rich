@@ -7,6 +7,20 @@ This is a component for the [foobar2000](https://www.foobar2000.org) audio playe
 
 Visit [component homepage](https://theqwertiest.github.io/foo_discord_rich) for more info.
 
+## Releases
+
+Two builds of the component are included, one per foobar2000 architecture. Install the one that matches your foobar2000.exe.
+
+| Build | Folder | foobar2000 version | Status |
+| --- | --- | --- | --- |
+| 32-bit | [`32x/`](32x) | v2.x 32-bit (tested: v2.26.3 32-bit) | Tested on v2.26.3 |
+| 64-bit | [`64x/`](64x) | v2.x 64-bit | Built from the same source; not yet run on a 64-bit v2 install |
+
+- Neither build works with foobar2000 v1.x (for example v1.6.x). Use the 1.2.0 component from upstream for v1.x.
+- Both builds come from the 2.0.3-dev source in this repository. Version numbers are shown in the [CHANGELOG](CHANGELOG.md).
+
+To install, copy `foo_discord_rich.dll` into the foobar2000 `user-components` folder (or `user-components-x64` for the 64-bit player), then restart foobar2000.
+
 [changelog]: CHANGELOG.md
 [version_badge]: https://img.shields.io/github/release/theqwertiest/foo_discord_rich.svg
 [appveyor_badge]: https://ci.appveyor.com/api/projects/status/t5bhoxmfgavhq81m/branch/master?svg=true

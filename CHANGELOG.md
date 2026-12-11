@@ -13,6 +13,19 @@ ___
 
 ## [Unreleased][]
 
+### Added
+- Added playback progress bar (requires `Track duration` to be set to elapsed or remaining in Preferences).
+- Sidebar status now shows `Listening to Artist - Title`.
+
+### Changed
+- Presence is now removed while playback is paused (`Disable Rich Presence when playback is paused` is enabled by default).
+- Default text fields: top is `Artist - Title`, middle is album.
+- Presence is disconnected from Discord while playback is stopped or paused.
+
+### Fixed
+- Album art lookups that failed once are no longer remembered permanently; they are retried on next launch.
+- MusicBrainz and Cover Art Archive requests use a proper User-Agent and are rate-limited to one request per second.
+
 ## [2.0.2][] - 2024-08-11
 
 ### Fixed

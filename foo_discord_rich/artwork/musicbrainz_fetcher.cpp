@@ -5,6 +5,9 @@
 #include <cpr/cpr.h>
 #include <qwr/abort_callback.h>
 
+#include <chrono>
+#include <thread>
+
 namespace
 {
 
@@ -35,14 +38,32 @@ void LogRequest( const cpr::Response& resp )
     }
 }
 
+const char* kUserAgent = "foo_discord_rich (https://github.com/TheQwertiest/foo_discord_rich)";
+
+/// MusicBrainz asks for no more than one request per second
+void WaitForRateLimit()
+{
+    using namespace std::chrono_literals;
+    static auto lastRequest = std::chrono::steady_clock::time_point{};
+
+    const auto elapsed = std::chrono::steady_clock::now() - lastRequest;
+    if ( elapsed < 1100ms )
+    {
+        std::this_thread::sleep_for( 1100ms - elapsed );
+    }
+    lastRequest = std::chrono::steady_clock::now();
+}
+
 /// @throw qwr::QwrException
 /// @throw exception_aborted
 std::optional<qwr::u8string> FetchReleaseMbid( const qwr::u8string& artist, const qwr::u8string& album, abort_callback& aborter )
 {
     using json = nlohmann::json;
 
+    WaitForRateLimit();
     auto releaseGroupResp = cpr::Get(
         cpr::Url{ "https://www.musicbrainz.org/ws/2/release-group" },
+        cpr::Header{ { "User-Agent", kUserAgent } },
         cpr::Parameters{
             { "query", fmt::format( "artist:\"{}\"+releasegroup:\"{}\"", artist, album ) },
             { "fmt", "json" },
@@ -71,9 +92,10 @@ std::optional<qwr::u8string> FetchReleaseMbid( const qwr::u8string& artist, cons
         for ( const auto& release: releaseGroups.front().at( "releases" ) )
         {
             const auto releaseId = release.at( "id" ).get<qwr::u8string>();
+            WaitForRateLimit();
             auto releaseResp = cpr::Get(
                 cpr::Url{ fmt::format( "https://www.musicbrainz.org/ws/2/release/{}", releaseId ) },
-                cpr::Header{ { "Accept", "application/json" } } );
+                cpr::Header{ { "Accept", "application/json" }, { "User-Agent", kUserAgent } } );
             LogRequest( releaseResp );
             if ( releaseResp.status_code != 200 )
             {
@@ -100,8 +122,10 @@ std::optional<qwr::u8string> FetchReleaseMbid( const qwr::u8string& artist, cons
 /// @throw qwr::QwrException
 std::optional<qwr::u8string> FetchAlbumArtUrl( const qwr::u8string& mbid )
 {
+    WaitForRateLimit();
     auto resp = cpr::Get(
-        cpr::Url{ fmt::format( "http://coverartarchive.org/release/{}/front-1200", mbid ) } );
+        cpr::Url{ fmt::format( "https://coverartarchive.org/release/{}/front-1200", mbid ) },
+        cpr::Header{ { "User-Agent", kUserAgent } } );
     LogRequest( resp );
     if ( resp.status_code == 404 )
     {

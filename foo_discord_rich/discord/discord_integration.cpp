@@ -22,19 +22,30 @@ void DiscordAdapter::Initialize()
         config::middleTextQuery = "";
         config::bottomTextQuery_v1_deprecated = config::bottomTextQuery_v1_deprecated.GetDefaultValue();
     }
-    // currently not working with `Listening to` style
-    config::timeSettings = config::TimeSetting::Disabled;
+    if ( !config::textDefaultsMigrated_v2 )
+    {
+        if ( config::topTextQuery.GetValue() == "[%title%]" )
+        {
+            config::topTextQuery = "[%artist% - ]%title%";
+        }
+        if ( config::middleTextQuery.GetValue() == "[by %album artist%]" )
+        {
+            config::middleTextQuery = "[%album%]";
+        }
+        config::textDefaultsMigrated_v2 = true;
+    }
+    if ( !config::textDefaultsMigrated_v3 )
+    {
+        if ( config::middleTextQuery.GetValue() == "[%album%]" )
+        {
+            config::middleTextQuery = "";
+        }
+        config::textDefaultsMigrated_v3 = true;
+    }
 
     appToken_ = config::discordAppToken;
 
-    DiscordEventHandlers handlers{};
-
-    handlers.ready = OnReady;
-    handlers.disconnected = OnDisconnected;
-    handlers.errored = OnErrored;
-
-    Discord_Initialize( appToken_.c_str(), &handlers, 1, nullptr );
-    Discord_RunCallbacks();
+    Connect();
 
     hasPresence_ = true; ///< Discord may use default app handler, which we need to override
 
@@ -45,8 +56,7 @@ void DiscordAdapter::Initialize()
 
 void DiscordAdapter::Finalize()
 {
-    Discord_ClearPresence();
-    Discord_Shutdown();
+    Disconnect();
 }
 
 void DiscordAdapter::OnSettingsChanged()
@@ -76,23 +86,54 @@ void DiscordAdapter::SendPresence()
 {
     if ( config::isEnabled )
     {
+        Connect();
         Discord_UpdatePresence( &presenceData_.presence );
         hasPresence_ = true;
     }
     else
     {
-        Discord_ClearPresence();
-        hasPresence_ = false;
+        Disconnect();
     }
-    Discord_RunCallbacks();
+
+    if ( isConnected_ )
+    {
+        Discord_RunCallbacks();
+    }
 }
 
 void DiscordAdapter::ClearPresence()
 {
-    Discord_ClearPresence();
-    hasPresence_ = false;
+    Disconnect();
+}
 
+void DiscordAdapter::Connect()
+{
+    if ( isConnected_ )
+    {
+        return;
+    }
+
+    DiscordEventHandlers handlers{};
+
+    handlers.ready = OnReady;
+    handlers.disconnected = OnDisconnected;
+    handlers.errored = OnErrored;
+
+    Discord_Initialize( appToken_.c_str(), &handlers, 1, nullptr );
     Discord_RunCallbacks();
+    isConnected_ = true;
+}
+
+void DiscordAdapter::Disconnect()
+{
+    if ( !isConnected_ )
+    {
+        return;
+    }
+
+    Discord_Shutdown(); ///< closing the connection removes the activity from Discord
+    isConnected_ = false;
+    hasPresence_ = false;
 }
 
 PresenceModifier DiscordAdapter::GetPresenceModifier()

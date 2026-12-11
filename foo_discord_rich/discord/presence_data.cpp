@@ -46,6 +46,7 @@ PresenceData::PresenceData()
 {
     memset( &presence, 0, sizeof( presence ) );
     presence.activityType = DiscordActivityType::LISTENING;
+    presence.statusDisplayType = DiscordStatusDisplayType::STATUS_DISPLAY_DETAILS;
     UpdateTextFieldPointers();
 }
 
@@ -99,6 +100,7 @@ void PresenceData::CopyData( const PresenceData& other )
     memcpy( &presence, &other.presence, sizeof( presence ) );
     UpdateTextFieldPointers();
     presence.activityType = DiscordActivityType::LISTENING;
+    presence.statusDisplayType = DiscordStatusDisplayType::STATUS_DISPLAY_DETAILS;
     presence.largeImageKey = ( largeImageKey.empty() ? nullptr : largeImageKey.c_str() );
     presence.smallImageKey = ( smallImageKey.empty() ? nullptr : smallImageKey.c_str() );
 }
@@ -295,30 +297,17 @@ void PresenceModifier::UpdateDuration( double currentTime )
 {
     auto& pd = presenceData_;
     auto pc = playback_control::get();
-    const config::TimeSetting timeSetting = ( ( pd.trackLength && pc->is_playing() && !pc->is_paused() ) ? config::timeSettings : config::TimeSetting::Disabled );
-    switch ( timeSetting )
-    {
-    case config::TimeSetting::Elapsed:
-    {
-        pd.presence.startTimestamp = std::time( nullptr ) - std::llround( currentTime );
-        pd.presence.endTimestamp = 0;
-
-        break;
+    const bool showProgress = ( pd.trackLength && pc->is_playing() && !pc->is_paused() && config::timeSettings != config::TimeSetting::Disabled );
+    if ( showProgress )
+    { // Discord draws the progress bar only when both timestamps are set
+        const auto now = std::time( nullptr );
+        pd.presence.startTimestamp = now - std::llround( currentTime );
+        pd.presence.endTimestamp = now + std::max<int64_t>( 0, std::llround( pd.trackLength - currentTime ) );
     }
-    case config::TimeSetting::Remaining:
-    {
-        pd.presence.startTimestamp = 0;
-        pd.presence.endTimestamp = std::time( nullptr ) + std::max<uint64_t>( 0, std::llround( pd.trackLength - currentTime ) );
-
-        break;
-    }
-    case config::TimeSetting::Disabled:
+    else
     {
         pd.presence.startTimestamp = 0;
         pd.presence.endTimestamp = 0;
-
-        break;
-    }
     }
 }
 
