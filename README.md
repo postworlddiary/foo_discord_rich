@@ -7,6 +7,12 @@ This is a component for the [foobar2000](https://www.foobar2000.org) audio playe
 
 Visit [component homepage](https://theqwertiest.github.io/foo_discord_rich) for more info.
 
+## What's new
+
+- **Listening status.** Your Discord status now reads as *Listening* with the music icon, the same way Spotify shows up, instead of listing foobar2000 as a game.
+- **Artist and track in the sidebar.** The sidebar shows *Artist - Track Name* rather than just "foobar2000".
+- **More album covers.** Cover art is more likely to appear in your Rich Presence now, since failed lookups are retried and MusicBrainz requests are sent with proper identification and rate limiting.
+
 ## Releases
 
 Two builds of the component are included, one per foobar2000 architecture. Install the one that matches your foobar2000.exe.
